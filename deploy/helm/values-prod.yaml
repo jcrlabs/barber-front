@@ -1,7 +1,7 @@
 replicaCount: 2
 
 image:
-  tag: v0.4.7
+  tag: v0.4.8
 
 ingress:
   host: edgarbarber.jcrlabs.net
