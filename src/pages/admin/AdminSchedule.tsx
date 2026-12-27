@@ -7,6 +7,7 @@ import { api, errorMessage } from '../../lib/api'
 import { dayParts, hhmmToMinutes, longDate, minutesToHHMM, todayInShop, WEEKDAYS } from '../../lib/format'
 import { useAdminBarbers, useAdminMutation, useOverrides } from '../../lib/queries'
 import type { Barber, DayOverride, OverrideKind, WorkingHours } from '../../lib/types'
+import { hoursError } from '../../lib/hours'
 import { HoursEditor } from './AdminBarbers'
 
 const KIND: Record<OverrideKind, { label: string; hint: string; icon: typeof Lock; cls: string }> = {
@@ -257,12 +258,17 @@ function WeeklyHours({ barber, self }: { barber: Barber; self?: boolean }) {
           size="sm"
           disabled={!dirty}
           loading={save.isPending}
-          onClick={() =>
+          onClick={() => {
+            const invalid = hoursError(hours)
+            if (invalid) {
+              toast.error(invalid)
+              return
+            }
             save.mutateAsync(undefined).then(
               () => toast.success('Horario semanal guardado'),
               (e) => toast.error(errorMessage(e)),
             )
-          }
+          }}
         >
           <Save className="size-4" /> Guardar horario
         </Button>
