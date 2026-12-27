@@ -85,6 +85,7 @@ const messages: Record<string, string> = {
   invalid_state: 'La cita ya no admite ese cambio.',
   not_found: 'No encontrado.',
   validation: 'Revisa los campos marcados.',
+  bad_request: 'Hay datos que no son válidos. Revísalos e inténtalo de nuevo.',
 }
 
 export function errorMessage(e: unknown): string {

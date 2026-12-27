@@ -4,13 +4,18 @@ import { toast } from 'sonner'
 import { Button, Field, Input, Modal, Monogram, Skeleton, Textarea } from '../../components/ui'
 import { api, errorMessage } from '../../lib/api'
 import { hhmmToMinutes, minutesToHHMM, WEEKDAYS } from '../../lib/format'
+import { DAY_END, endToHHMM, hhmmToEnd, hoursError } from '../../lib/hours'
 import { useAdminBarbers, useAdminMutation, useAdminUsers } from '../../lib/queries'
 import type { Barber, WorkingHours } from '../../lib/types'
 
 const ORDER = [1, 2, 3, 4, 5, 6, 0] // lunes primero
-
 export function HoursEditor({ value, onChange }: { value: WorkingHours[]; onChange: (h: WorkingHours[]) => void }) {
-  const add = (weekday: number) => onChange([...value, { weekday, start_min: 600, end_min: 840 }])
+  // La nueva franja empieza donde acaba la última del día para no solaparse.
+  const add = (weekday: number) => {
+    const lastEnd = Math.max(0, ...value.filter((h) => h.weekday === weekday).map((h) => h.end_min))
+    const start = lastEnd === 0 ? 600 : Math.min(lastEnd, DAY_END - 60)
+    onChange([...value, { weekday, start_min: start, end_min: Math.min(start + 240, DAY_END) }])
+  }
   const patch = (i: number, p: Partial<WorkingHours>) => onChange(value.map((h, j) => (j === i ? { ...h, ...p } : h)))
   return (
     <div className="space-y-2">
@@ -26,7 +31,7 @@ export function HoursEditor({ value, onChange }: { value: WorkingHours[]; onChan
                   type="time"
                   step={900}
                   value={minutesToHHMM(h.start_min)}
-                  onChange={(e) => patch(i, { start_min: hhmmToMinutes(e.target.value) })}
+                  onChange={(e) => e.target.value && patch(i, { start_min: hhmmToMinutes(e.target.value) })}
                   className="bg-transparent font-mono text-xs"
                   aria-label="Inicio"
                 />
@@ -34,8 +39,8 @@ export function HoursEditor({ value, onChange }: { value: WorkingHours[]; onChan
                 <input
                   type="time"
                   step={900}
-                  value={minutesToHHMM(h.end_min)}
-                  onChange={(e) => patch(i, { end_min: hhmmToMinutes(e.target.value) })}
+                  value={endToHHMM(h.end_min)}
+                  onChange={(e) => e.target.value && patch(i, { end_min: hhmmToEnd(e.target.value) })}
                   className="bg-transparent font-mono text-xs"
                   aria-label="Fin"
                 />
@@ -137,6 +142,11 @@ function BarberForm({ initial, onDone }: { initial?: Barber; onDone: () => void 
       className="space-y-4"
       onSubmit={async (e) => {
         e.preventDefault()
+        const invalid = hoursError(b.hours)
+        if (invalid) {
+          toast.error(invalid)
+          return
+        }
         try {
           await save.mutateAsync(undefined)
           toast.success('Barbero guardado')
