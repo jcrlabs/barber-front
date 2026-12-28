@@ -52,3 +52,16 @@ jobs:
           git diff --staged --quiet || git commit -m "chore: release $VERSION"
           git push
 
+      # Despliegue en el VPS (vps/ en jcrlabs-infra). La clave tiene comando forzado: solo acepta
+      # "<servicio> <tag>". El VPS hace health check y rollback automático; si falla, este paso falla.
+      # Secrets: VPS_SSH_KEY, VPS_KNOWN_HOSTS, VPS_HOST
+      - name: Deploy → VPS
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy -o BatchMode=yes -o ConnectTimeout=30 "root@$VPS_HOST" "$IMAGE $VERSION"
